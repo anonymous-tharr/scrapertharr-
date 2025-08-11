@@ -353,7 +353,7 @@ document.addEventListener('DOMContentLoaded', function() {
         const randomUserAgent = userAgents[Math.floor(Math.random() * userAgents.length)];
         
         // Fetch content details
-        fetch(`api.php?action=content&id=${id}&source=${source}`, {
+        fetch(`api.php?action=detail&id=${id}`, {
             method: 'GET',
             headers: {
                 'X-User-Agent': randomUserAgent
@@ -372,77 +372,73 @@ document.addEventListener('DOMContentLoaded', function() {
                 
                 modalHeader.textContent = data.content.title;
                 
-                if (data.content.type === 'video') {
-                    modalContent.innerHTML = `
-                        <div class="video-container">
-                            <iframe src="${data.content.embedUrl}" frameborder="0" allowfullscreen></iframe>
-                        </div>
-                        <div class="content-details">
-                            <p>${data.content.description}</p>
-                            <div class="content-meta">
-                                <span class="content-source">Sumber: ${data.content.sourceName}</span>
-                                <span class="content-date">${data.content.date}</span>
-                            </div>
-                        </div>
-                    `;
-                } else if (data.content.type === 'gallery') {
-                    let galleryHtml = '<div class="gallery-container">';
-                    
-                    data.content.images.forEach(image => {
-                        galleryHtml += `
-                            <div class="gallery-item">
-                                <img src="${image.url}" alt="${image.title}" loading="lazy">
-                                <p>${image.title}</p>
-                            </div>
-                        `;
-                    });
-                    
-                    galleryHtml += '</div>';
-                    
-                    modalContent.innerHTML = `
-                        ${galleryHtml}
-                        <div class="content-details">
-                            <p>${data.content.description}</p>
-                            <div class="content-meta">
-                                <span class="content-source">Sumber: ${data.content.sourceName}</span>
-                                <span class="content-date">${data.content.date}</span>
-                            </div>
-                        </div>
-                    `;
-                } else if (data.content.type === 'comic') {
-                    modalContent.innerHTML = `
-                        <div class="comic-container">
-                            <img src="${data.content.coverUrl}" alt="${data.content.title}" class="comic-cover">
-                            <div class="comic-pages">
-                                ${data.content.pages.map(page => `
-                                    <div class="comic-page">
-                                        <img src="${page.url}" alt="Page ${page.number}" loading="lazy">
-                                    </div>
-                                `).join('')}
-                            </div>
-                        </div>
-                        <div class="content-details">
-                            <p>${data.content.description}</p>
-                            <div class="content-meta">
-                                <span class="content-source">Sumber: ${data.content.sourceName}</span>
-                                <span class="content-date">${data.content.date}</span>
-                            </div>
-                        </div>
-                    `;
-                } else if (data.content.type === 'streaming') {
-                    modalContent.innerHTML = `
-                        <div class="streaming-container">
-                            <iframe src="${data.content.embedUrl}" frameborder="0" allowfullscreen></iframe>
-                        </div>
-                        <div class="content-details">
-                            <p>${data.content.description}</p>
-                            <div class="content-meta">
-                                <span class="content-source">Sumber: ${data.content.sourceName}</span>
-                                <span class="content-date">${data.content.date}</span>
-                            </div>
-                        </div>
-                    `;
+                const content = data.content;
+                let modalHtml = '';
+
+                switch (content.type) {
+                    case 'Video':
+                    case 'Streaming':
+                        if (content.embedUrl) {
+                            modalHtml = `
+                                <div class="video-container">
+                                    <iframe src="${content.embedUrl}" frameborder="0" allowfullscreen></iframe>
+                                </div>`;
+                        } else {
+                            modalHtml = `<p>Video tidak dapat di-embed. <a href="${content.url}" target="_blank">Tonton di situs asli.</a></p>`;
+                        }
+                        break;
+
+                    case 'Komik/Buku':
+                        modalHtml = `<div class="comic-container">`;
+                        if (content.coverUrl) {
+                            modalHtml += `<img src="${content.coverUrl}" alt="${content.title}" class="comic-cover">`;
+                        } else {
+                            modalHtml += `<img src="${content.thumbnail}" alt="${content.title}" class="comic-cover">`;
+                        }
+
+                        if (content.pages && content.pages.length > 0) {
+                             modalHtml += `
+                                <div class="comic-pages">
+                                    ${content.pages.map(page => `<div class="comic-page"><img src="${page.url}" alt="Page ${page.number}" loading="lazy"></div>`).join('')}
+                                </div>`;
+                        } else {
+                            modalHtml += `<p class="fallback-link">Tampilan halaman penuh belum tersedia. <a href="${content.url}" target="_blank">Baca di situs asli.</a></p>`;
+                        }
+                        modalHtml += `</div>`;
+                        break;
+
+                    case 'Galeri':
+                        modalHtml = `<div class="gallery-container">`;
+                        if (content.images && content.images.length > 0) {
+                            content.images.forEach(image => {
+                                modalHtml += `
+                                    <div class="gallery-item">
+                                        <img src="${image.url}" alt="${image.title}" loading="lazy">
+                                        <p>${image.title}</p>
+                                    </div>`;
+                            });
+                        } else {
+                            modalHtml += `<img src="${content.thumbnail}" alt="${content.title}" class="gallery-fallback">`;
+                            modalHtml += `<p class="fallback-link">Tampilan galeri penuh belum tersedia. <a href="${content.url}" target="_blank">Lihat di situs asli.</a></p>`;
+                        }
+                        modalHtml += `</div>`;
+                        break;
+
+                    default:
+                        modalHtml = `<p>Tipe konten tidak didukung.</p>`;
                 }
+
+                // Add details section to all content types
+                modalHtml += `
+                    <div class="content-details">
+                        <p>${content.description || ''}</p>
+                        <div class="content-meta">
+                            <span class="content-source">Sumber: ${content.sourceName}</span>
+                            <span class="content-date">${content.date}</span>
+                        </div>
+                    </div>`;
+
+                modalContent.innerHTML = modalHtml;
             } else {
                 const modalContent = modal.querySelector('.modal-content');
                 modalContent.innerHTML = `<div class="error-message">${data.message}</div>`;

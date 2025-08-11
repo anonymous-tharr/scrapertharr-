@@ -1,0 +1,70 @@
+# === Web Perantara .htaccess ===
+
+# --- URL Rewriting ---
+# Redirect all non-file/directory requests to index.php
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteBase /
+    RewriteRule ^index\.php$ - [L]
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule . /index.php [L]
+</IfModule>
+
+# --- Security & Performance Headers ---
+<IfModule mod_headers.c>
+    # Set a more permissive Content Security Policy for an aggregator site
+    # This allows images, media, and frames from any source.
+    Header set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src * data:; media-src *; frame-src *;"
+
+    # Prevent MIME type sniffing
+    Header set X-Content-Type-Options "nosniff"
+
+    # Prevent Clickjacking
+    Header set X-Frame-Options "SAMEORIGIN"
+
+    # Enable browsers' XSS filters
+    Header set X-XSS-Protection "1; mode=block"
+
+    # Referrer Policy
+    Header set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>
+
+# --- Caching for Static Assets ---
+<IfModule mod_expires.c>
+    ExpiresActive On
+    ExpiresDefault                          "access plus 1 month"
+    ExpiresByType text/css                  "access plus 1 year"
+    ExpiresByType image/gif                 "access plus 1 year"
+    ExpiresByType image/jpeg                "access plus 1 year"
+    ExpiresByType image/png                 "access plus 1 year"
+    ExpiresByType image/svg+xml             "access plus 1 year"
+    ExpiresByType image/x-icon              "access plus 1 year"
+    ExpiresByType application/javascript    "access plus 1 year"
+    ExpiresByType text/javascript           "access plus 1 year"
+</IfModule>
+
+# --- File Protection ---
+# Deny access to sensitive files
+<FilesMatch "\.(sql|md|log|txt|user.ini)$|^(db_config|crawler|error_handler|setup)\.php">
+    Require all denied
+</FilesMatch>
+
+# Allow access to main application files
+<FilesMatch "^(index\.php|api\.php|script\.js|style\.css)$">
+    Require all granted
+</FilesMatch>
+
+# Disable directory browsing
+Options -Indexes
+
+# --- Server & PHP Settings ---
+# Hide server signature
+ServerSignature Off
+
+<IfModule mod_php7.c>
+    # Hide PHP errors from being displayed to the public
+    php_flag display_errors Off
+    # Log errors to a file (ensure this file is not publicly accessible)
+    php_value error_log "error.txt"
+</IfModule>
